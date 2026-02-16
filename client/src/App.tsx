@@ -57,9 +57,10 @@ const AutoTubeApp = () => {
       const localHasKeys = allKeys.some(k => localStorage.getItem(k));
 
       if (serverSettings && Object.keys(serverSettings).length > 0) {
+        const settings = serverSettings as Record<string, string>;
         allKeys.forEach(key => {
-          if (serverSettings[key]) {
-            localStorage.setItem(key, serverSettings[key]);
+          if (settings[key]) {
+            localStorage.setItem(key, settings[key]);
           }
         });
       } else if (localHasKeys) {
@@ -220,6 +221,17 @@ const AutoTubeApp = () => {
     setView('workflow');
   };
   
+  const handleDeleteProject = useCallback((projectId: string) => {
+    setProjects(currentProjects => {
+      const newProjects = currentProjects.filter(p => p.id !== projectId);
+      localStorage.setItem('autotube_projects', JSON.stringify(newProjects));
+      if (user) {
+        saveProjects(newProjects).catch(err => console.error('Project sync error:', err));
+      }
+      return newProjects;
+    });
+  }, [user, saveProjects]);
+
   const handleReturnToList = () => {
     setActiveProject(null);
     setView('list');
@@ -305,7 +317,7 @@ const AutoTubeApp = () => {
       return (
         <>
             {view === 'list' && (
-                <ProjectList projects={projects} onSelectProject={handleSelectProject} onNewProject={handleStartNewProject} onOpenGrowthAgent={handleOpenGrowthAgent} logoutButton={<LogoutButton />} />
+                <ProjectList projects={projects} onSelectProject={handleSelectProject} onNewProject={handleStartNewProject} onDeleteProject={handleDeleteProject} onOpenGrowthAgent={handleOpenGrowthAgent} logoutButton={<LogoutButton />} />
             )}
 
             {view === 'growth-agent' && (

@@ -23,6 +23,9 @@ type Mode = 'search' | 'analyze' | 'custom';
 const NicheSelection: React.FC<NicheSelectionProps> = ({ projectData, updateProjectData, goToNextStage, skipToStage }) => {
   const { t, language } = useSettings();
   const [mode, setMode] = useState<Mode>('search');
+  const [customNameSearch, setCustomNameSearch] = useState('');
+  const [customNameAnalyze, setCustomNameAnalyze] = useState('');
+  const [customNameCustom, setCustomNameCustom] = useState('');
   
   // State for 'search' mode
   const [country, setCountry] = useState('السعودية');
@@ -395,8 +398,6 @@ const NicheSelection: React.FC<NicheSelectionProps> = ({ projectData, updateProj
             placeholder={t('project_name_placeholder')}
             value={projectName}
             onChange={(e) => setProjectName(e.target.value)}
-            readOnly
-            className="bg-gray-200 dark:bg-gray-800 cursor-not-allowed"
         />
        </Card>
       <div className="flex items-center justify-center bg-gray-200 dark:bg-gray-700/50 rounded-lg p-1 max-w-2xl mx-auto mb-6">
@@ -500,6 +501,27 @@ const NicheSelection: React.FC<NicheSelectionProps> = ({ projectData, updateProj
                         </button>
                     ))}
                 </div>
+                <div className="mt-6 pt-4 border-t border-gray-200 dark:border-gray-700">
+                    <p className="text-sm font-semibold text-gray-600 dark:text-gray-400 mb-2">{t('or_enter_custom_name')}</p>
+                    <div className="flex gap-2">
+                        <input
+                            type="text"
+                            placeholder={t('custom_name_placeholder')}
+                            className="flex-1 px-4 py-3 rounded-xl border-2 border-gray-200 dark:border-gray-600 bg-gray-50 dark:bg-gray-700 text-gray-900 dark:text-white focus:border-blue-500 dark:focus:border-blue-400 focus:outline-none transition-colors"
+                            value={customNameSearch}
+                            onChange={(e) => setCustomNameSearch(e.target.value)}
+                            onKeyDown={(e) => { if (e.key === 'Enter' && customNameSearch.trim()) handleSelectName(customNameSearch.trim()); }}
+                            data-testid="input-custom-channel-name-search"
+                        />
+                        <Button
+                            onClick={() => { if (customNameSearch.trim()) handleSelectName(customNameSearch.trim()); }}
+                            variant="primary"
+                            data-testid="button-use-custom-name-search"
+                        >
+                            {t('use_this_name')}
+                        </Button>
+                    </div>
+                </div>
             </Card>
           )}
 
@@ -601,6 +623,27 @@ const NicheSelection: React.FC<NicheSelectionProps> = ({ projectData, updateProj
                             {name}
                         </button>
                     ))}
+                </div>
+                <div className="mt-6 pt-4 border-t border-gray-200 dark:border-gray-700">
+                    <p className="text-sm font-semibold text-gray-600 dark:text-gray-400 mb-2">{t('or_enter_custom_name')}</p>
+                    <div className="flex gap-2">
+                        <input
+                            type="text"
+                            placeholder={t('custom_name_placeholder')}
+                            className="flex-1 px-4 py-3 rounded-xl border-2 border-gray-200 dark:border-gray-600 bg-gray-50 dark:bg-gray-700 text-gray-900 dark:text-white focus:border-blue-500 dark:focus:border-blue-400 focus:outline-none transition-colors"
+                            value={customNameAnalyze}
+                            onChange={(e) => setCustomNameAnalyze(e.target.value)}
+                            onKeyDown={(e) => { if (e.key === 'Enter' && customNameAnalyze.trim()) handleSelectAnalyzeName(customNameAnalyze.trim()); }}
+                            data-testid="input-custom-channel-name-analyze"
+                        />
+                        <Button
+                            onClick={() => { if (customNameAnalyze.trim()) handleSelectAnalyzeName(customNameAnalyze.trim()); }}
+                            variant="primary"
+                            data-testid="button-use-custom-name-analyze"
+                        >
+                            {t('use_this_name')}
+                        </Button>
+                    </div>
                 </div>
             </Card>
           )}
@@ -723,6 +766,27 @@ const NicheSelection: React.FC<NicheSelectionProps> = ({ projectData, updateProj
                     {name}
                   </button>
                 ))}
+              </div>
+              <div className="mt-6 pt-4 border-t border-gray-200 dark:border-gray-700">
+                  <p className="text-sm font-semibold text-gray-600 dark:text-gray-400 mb-2">{t('or_enter_custom_name')}</p>
+                  <div className="flex gap-2">
+                      <input
+                          type="text"
+                          placeholder={t('custom_name_placeholder')}
+                          className="flex-1 px-4 py-3 rounded-xl border-2 border-gray-200 dark:border-gray-600 bg-gray-50 dark:bg-gray-700 text-gray-900 dark:text-white focus:border-blue-500 dark:focus:border-blue-400 focus:outline-none transition-colors"
+                          value={customNameCustom}
+                          onChange={(e) => setCustomNameCustom(e.target.value)}
+                          onKeyDown={(e) => { if (e.key === 'Enter' && customNameCustom.trim()) handleSelectCustomName(customNameCustom.trim()); }}
+                          data-testid="input-custom-channel-name-custom"
+                      />
+                      <Button
+                          onClick={() => { if (customNameCustom.trim()) handleSelectCustomName(customNameCustom.trim()); }}
+                          variant="primary"
+                          data-testid="button-use-custom-name-custom"
+                      >
+                          {t('use_this_name')}
+                      </Button>
+                  </div>
               </div>
             </Card>
           )}

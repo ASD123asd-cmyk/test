@@ -1,4 +1,4 @@
-import React from 'react';
+import { useState } from 'react';
 import { ProjectData } from '@/types';
 import { useSettings } from '@/contexts/SettingsContext';
 import Button from './ui/Button';
@@ -8,17 +8,20 @@ import { ProductionIcon } from './icons/ProductionIcon';
 import { NewProjectIcon } from './icons/NewProjectIcon';
 import LanguageSwitcher from './LanguageSwitcher';
 import ThemeSwitcher from './ThemeSwitcher';
+import { Trash2, X, TrendingUp } from 'lucide-react';
 
 interface ProjectListProps {
   projects: ProjectData[];
   onSelectProject: (project: ProjectData) => void;
   onNewProject: () => void;
+  onDeleteProject?: (projectId: string) => void;
   onOpenGrowthAgent?: () => void;
   logoutButton?: React.ReactNode;
 }
 
-const ProjectList: React.FC<ProjectListProps> = ({ projects, onSelectProject, onNewProject, onOpenGrowthAgent, logoutButton }) => {
+const ProjectList: React.FC<ProjectListProps> = ({ projects, onSelectProject, onNewProject, onDeleteProject, onOpenGrowthAgent, logoutButton }) => {
   const { t } = useSettings();
+  const [deleteConfirmId, setDeleteConfirmId] = useState<string | null>(null);
 
   return (
     <div className="min-h-screen bg-gray-100 dark:bg-gray-900 text-gray-800 dark:text-gray-200 flex flex-col">
@@ -39,7 +42,8 @@ const ProjectList: React.FC<ProjectListProps> = ({ projects, onSelectProject, on
             <div className="flex gap-2">
                 {onOpenGrowthAgent && (
                     <Button onClick={onOpenGrowthAgent} variant="secondary">
-                        📈 {t('channel_growth_manager')}
+                        <TrendingUp className="w-5 h-5" />
+                        {t('channel_growth_manager')}
                     </Button>
                 )}
                 <Button onClick={onNewProject}>
@@ -67,7 +71,45 @@ const ProjectList: React.FC<ProjectListProps> = ({ projects, onSelectProject, on
                         </div>
                     </div>
                 </div>
-                <div className="mt-6 pt-4 border-t border-gray-200 dark:border-gray-700/50 flex justify-end">
+                <div className="mt-6 pt-4 border-t border-gray-200 dark:border-gray-700/50 flex justify-between items-center">
+                    {onDeleteProject && (
+                      deleteConfirmId === project.id ? (
+                        <div className="flex flex-col gap-2">
+                          <p className="text-xs text-red-600 dark:text-red-400">{t('confirm_delete_project')}</p>
+                          <div className="flex items-center gap-2">
+                            <Button
+                              onClick={() => { onDeleteProject(project.id); setDeleteConfirmId(null); }}
+                              variant="danger"
+                              size="sm"
+                              data-testid={`button-confirm-delete-${project.id}`}
+                            >
+                              {t('delete_project')}
+                            </Button>
+                            <Button
+                              onClick={() => setDeleteConfirmId(null)}
+                              variant="ghost"
+                              size="sm"
+                              data-testid={`button-cancel-delete-${project.id}`}
+                            >
+                              <X className="w-4 h-4" />
+                              {t('cancel')}
+                            </Button>
+                          </div>
+                        </div>
+                      ) : (
+                        <Button
+                          onClick={() => setDeleteConfirmId(project.id)}
+                          variant="ghost"
+                          size="sm"
+                          className="text-red-500 dark:text-red-400"
+                          data-testid={`button-delete-${project.id}`}
+                        >
+                          <Trash2 className="w-4 h-4" />
+                          {t('delete_project')}
+                        </Button>
+                      )
+                    )}
+                    {!onDeleteProject && <div />}
                     <Button onClick={() => onSelectProject(project)} variant="primary">
                         {t('continue_project')}
                     </Button>
