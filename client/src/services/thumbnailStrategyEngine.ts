@@ -1,7 +1,12 @@
+type NicheKey = 'educational' | 'mystery' | 'storytelling' | 'tech' | 'finance' | 'entertainment' | 'health' | 'cooking';
+type AudienceType = 'seeker' | 'feeler';
+type CompetitionLevel = 'low' | 'medium' | 'high';
+type TriggerKey = 'fear' | 'curiosity' | 'shock' | 'authority' | 'transformation' | 'urgency';
+
 export interface ThumbnailStrategy {
-  niche_category: string;
-  audience_type: 'seeker' | 'feeler';
-  competition_level: 'low' | 'medium' | 'high';
+  niche_category: NicheKey;
+  audience_type: AudienceType;
+  competition_level: CompetitionLevel;
   emotional_trigger: string;
   emotional_intensity: number;
   composition_rule: string;
@@ -15,11 +20,75 @@ export interface ThumbnailStrategy {
 }
 
 export interface CTRDiagnosis {
-  action: string;
+  action: 'increase_intensity' | 'reduce_exaggeration' | 'maintain';
   adjustments: string[];
 }
 
-const NICHE_CATEGORIES: Record<string, string[]> = {
+
+interface ModuleInput {
+  niche: string;
+  idea: string;
+  competition: CompetitionLevel;
+  ctr?: number;
+}
+
+interface NicheProfile {
+  key: NicheKey;
+  confidence: number;
+}
+
+interface AudienceProfile {
+  type: AudienceType;
+  behavior: 'search' | 'browse';
+  text_tolerance: 'high' | 'low';
+  value_driver: 'clarity' | 'emotion';
+}
+
+interface TriggerProfile {
+  key: TriggerKey;
+  label: string;
+  visual_cues: string[];
+  mood: string;
+  base_intensity: number;
+}
+
+interface CompositionProfile {
+  name: string;
+  layout: string;
+  primary: { element: string; weight: 60 };
+  secondary: { element: string; weight: 30 };
+  accent: { element: string; weight: 10 };
+}
+
+interface TextProfile {
+  max_words: number;
+  placement: 'top' | 'bottom' | 'overlay' | 'none';
+  contrast: 'high' | 'medium';
+  rule: string;
+}
+
+interface ColorProfile {
+  dominant: string;
+  accent: string;
+  background: string;
+  contrast_boost: number;
+  rule: string;
+}
+
+interface BrandingProfile {
+  font_consistency: boolean;
+  color_grading: boolean;
+  recurring_marker: string;
+  position_lock: string;
+}
+
+interface HookProfile {
+  mechanism: string;
+  description: string;
+}
+
+
+const MODULE_1_NICHE_KEYWORDS: Record<NicheKey, string[]> = {
   educational: ['tutorial', 'how to', 'learn', 'course', 'explain', 'guide', 'tips', 'lesson', 'teach', 'education', 'school', 'study', 'تعليم', 'درس', 'شرح', 'كيف'],
   mystery: ['mystery', 'unsolved', 'creepy', 'horror', 'dark', 'secret', 'hidden', 'paranormal', 'ghost', 'غموض', 'رعب', 'مخيف', 'سر'],
   storytelling: ['story', 'storytime', 'true story', 'experience', 'happened', 'life', 'drama', 'قصة', 'حكاية', 'تجربة', 'حصل'],
@@ -30,118 +99,52 @@ const NICHE_CATEGORIES: Record<string, string[]> = {
   cooking: ['recipe', 'cook', 'food', 'kitchen', 'meal', 'baking', 'وصفة', 'طبخ', 'أكل', 'مطبخ'],
 };
 
-const SEEKER_NICHES = ['educational', 'tech', 'health', 'finance', 'cooking'];
-const FEELER_NICHES = ['mystery', 'storytelling', 'entertainment'];
+function module1_classifyNiche(niche: string, idea: string): NicheProfile {
+  const input = `${niche} ${idea}`.toLowerCase();
+  let best: NicheKey = 'entertainment';
+  let bestScore = 0;
 
-interface EmotionalTrigger {
-  name: string;
-  visual_cues: string;
-  mood: string;
+  for (const [key, keywords] of Object.entries(MODULE_1_NICHE_KEYWORDS)) {
+    let score = 0;
+    for (const kw of keywords) {
+      if (input.includes(kw)) score++;
+    }
+    if (score > bestScore) {
+      bestScore = score;
+      best = key as NicheKey;
+    }
+  }
+
+  return { key: best, confidence: Math.min(1, bestScore / 3) };
 }
 
-const EMOTIONAL_TRIGGERS: Record<string, EmotionalTrigger> = {
-  fear: {
-    name: 'Fear / Threat',
-    visual_cues: 'darkness, isolation, tension, shadows, ominous lighting',
-    mood: 'dark, threatening, unsettling'
-  },
-  curiosity: {
-    name: 'Curiosity / Information Gap',
-    visual_cues: 'blur effects, partial reveal, arrows, red circles, question marks, obscured elements',
-    mood: 'intriguing, mysterious, incomplete'
-  },
-  shock: {
-    name: 'Shock / Disbelief',
-    visual_cues: 'impossible scale, contradiction, exaggerated expressions, dramatic juxtaposition',
-    mood: 'unbelievable, jaw-dropping, extreme'
-  },
-  authority: {
-    name: 'Authority / Proof',
-    visual_cues: 'documents, real footage look, comparison layouts, data visualization, credentials',
-    mood: 'trustworthy, credible, evidence-based'
-  },
-  transformation: {
-    name: 'Reward / Transformation',
-    visual_cues: 'before vs after contrast, split screen, progress arrows, glow-up effects',
-    mood: 'hopeful, aspirational, dramatic change'
-  },
-  urgency: {
-    name: 'Urgency',
-    visual_cues: 'countdown elements, time pressure cues, red accents, bold warnings',
-    mood: 'time-sensitive, critical, act-now'
-  }
+
+const MODULE_2_AUDIENCE_TABLE: Record<NicheKey, AudienceProfile> = {
+  educational:   { type: 'seeker', behavior: 'search', text_tolerance: 'high', value_driver: 'clarity' },
+  tech:          { type: 'seeker', behavior: 'search', text_tolerance: 'high', value_driver: 'clarity' },
+  health:        { type: 'seeker', behavior: 'search', text_tolerance: 'high', value_driver: 'clarity' },
+  finance:       { type: 'seeker', behavior: 'search', text_tolerance: 'high', value_driver: 'clarity' },
+  cooking:       { type: 'seeker', behavior: 'search', text_tolerance: 'high', value_driver: 'clarity' },
+  mystery:       { type: 'feeler', behavior: 'browse', text_tolerance: 'low', value_driver: 'emotion' },
+  storytelling:  { type: 'feeler', behavior: 'browse', text_tolerance: 'low', value_driver: 'emotion' },
+  entertainment: { type: 'feeler', behavior: 'browse', text_tolerance: 'low', value_driver: 'emotion' },
 };
 
-interface CompositionRule {
-  name: string;
-  layout: string;
-  primary: string;
-  secondary: string;
+function module2_detectAudience(niche: NicheProfile): AudienceProfile {
+  return MODULE_2_AUDIENCE_TABLE[niche.key];
 }
 
-const COMPOSITION_RULES: Record<string, CompositionRule> = {
-  educational: {
-    name: 'Concept + Result',
-    layout: 'Clear split screen or concept visualization with bright clean background',
-    primary: 'Result or outcome visualization (60% frame)',
-    secondary: 'Concept diagram or before state (30% frame)'
-  },
-  mystery: {
-    name: 'Obscurity + Scale',
-    layout: 'Partial visibility with dark atmospheric tones and depth',
-    primary: 'Obscured or partially revealed subject (60% frame)',
-    secondary: 'Scale reference or environmental context (30% frame)'
-  },
-  storytelling: {
-    name: 'Dramatic Freeze-Frame',
-    layout: 'Emotional facial close-up with cinematic framing',
-    primary: 'Emotional face or dramatic moment (60% frame)',
-    secondary: 'Context setting or story element (30% frame)'
-  },
-  tech: {
-    name: 'Object Focus',
-    layout: 'Extreme close-up with depth-of-field blur background',
-    primary: 'Product or device in sharp focus (60% frame)',
-    secondary: 'Blurred context or comparison element (30% frame)'
-  },
-  finance: {
-    name: 'Reaction + Outcome',
-    layout: 'Human face contrasted with graph, arrow, or number',
-    primary: 'Expressive human face or reaction (60% frame)',
-    secondary: 'Financial graph, arrow, or monetary figure (30% frame)'
-  },
-  entertainment: {
-    name: 'Energy + Action',
-    layout: 'High-energy action shot with saturated colors',
-    primary: 'Peak action moment or expressive face (60% frame)',
-    secondary: 'Context or reaction element (30% frame)'
-  },
-  health: {
-    name: 'Transformation + Proof',
-    layout: 'Before/after or body transformation with clean background',
-    primary: 'Result or transformation visual (60% frame)',
-    secondary: 'Starting point or method visual (30% frame)'
-  },
-  cooking: {
-    name: 'Appetizing Focus',
-    layout: 'Close-up food shot with warm lighting and vibrant colors',
-    primary: 'Finished dish in appetizing presentation (60% frame)',
-    secondary: 'Key ingredient or process hint (30% frame)'
-  }
+
+const MODULE_3_TRIGGER_TABLE: Record<TriggerKey, Omit<TriggerProfile, 'key'>> = {
+  fear:           { label: 'Fear / Threat', visual_cues: ['darkness', 'isolation', 'tension', 'shadows', 'ominous lighting'], mood: 'dark, threatening', base_intensity: 70 },
+  curiosity:      { label: 'Curiosity / Information Gap', visual_cues: ['blur effects', 'partial reveal', 'arrows', 'red circles', 'question marks'], mood: 'intriguing, mysterious', base_intensity: 50 },
+  shock:          { label: 'Shock / Disbelief', visual_cues: ['impossible scale', 'contradiction', 'exaggerated expressions', 'dramatic juxtaposition'], mood: 'unbelievable, extreme', base_intensity: 75 },
+  authority:      { label: 'Authority / Proof', visual_cues: ['documents', 'real footage', 'comparison layouts', 'data visualization'], mood: 'trustworthy, credible', base_intensity: 40 },
+  transformation: { label: 'Reward / Transformation', visual_cues: ['before vs after', 'split screen', 'progress arrows', 'glow-up effects'], mood: 'hopeful, aspirational', base_intensity: 55 },
+  urgency:        { label: 'Urgency', visual_cues: ['countdown elements', 'time pressure', 'red accents', 'bold warnings'], mood: 'time-sensitive, critical', base_intensity: 65 },
 };
 
-const COLOR_STRATEGIES: Record<string, string> = {
-  mystery: 'Cool dominant tones (deep blue, dark purple) with warm accent (orange, red). High luminance contrast. Avoid flat lighting.',
-  finance: 'Green and gold primary with black background. High contrast number overlays. Opposite color pairing for emphasis.',
-  educational: 'Bright neutral background (white, light blue, soft yellow). Clean and readable. High saturation accent colors for key elements.',
-  entertainment: 'High saturation across the board. Bold primary colors. Energetic and vibrant palette. Maximum visual pop.',
-  tech: 'Clean modern palette. Dark background with product-colored accents. Subtle gradients. Premium feel with metallic hints.',
-  storytelling: 'Cinematic color grading. Warm or cool depending on mood. Strong color contrast between subject and background.',
-  health: 'Fresh greens, clean whites, energetic oranges. Natural and healthy feel. Bright and optimistic tones.',
-  cooking: 'Warm tones (golden, amber, rich red). Appetizing color palette. Natural warm lighting feel.'
-};
-
-const NICHE_TRIGGER_MAP: Record<string, string> = {
+const MODULE_3_NICHE_TRIGGER_MAP: Record<NicheKey, TriggerKey> = {
   educational: 'transformation',
   mystery: 'curiosity',
   storytelling: 'shock',
@@ -149,184 +152,230 @@ const NICHE_TRIGGER_MAP: Record<string, string> = {
   finance: 'transformation',
   entertainment: 'shock',
   health: 'transformation',
-  cooking: 'curiosity'
+  cooking: 'curiosity',
 };
 
-export function classifyNiche(niche: string, idea: string): string {
-  const combined = `${niche} ${idea}`.toLowerCase();
-  let bestMatch = 'entertainment';
-  let bestScore = 0;
+const MODULE_3_COMPETITION_MODIFIER: Record<CompetitionLevel, number> = {
+  low: 0,
+  medium: 10,
+  high: 20,
+};
 
-  for (const [category, keywords] of Object.entries(NICHE_CATEGORIES)) {
-    let score = 0;
-    for (const keyword of keywords) {
-      if (combined.includes(keyword)) score++;
-    }
-    if (score > bestScore) {
-      bestScore = score;
-      bestMatch = category;
-    }
+function module3_selectTrigger(niche: NicheProfile, competition: CompetitionLevel, ctr?: number): TriggerProfile {
+  const triggerKey = MODULE_3_NICHE_TRIGGER_MAP[niche.key];
+  const data = MODULE_3_TRIGGER_TABLE[triggerKey];
+  let intensity = data.base_intensity + MODULE_3_COMPETITION_MODIFIER[competition];
+
+  if (ctr !== undefined) {
+    if (ctr < 3) intensity += 15;
+    if (ctr > 8) intensity -= 20;
   }
-  return bestMatch;
+
+  intensity = Math.max(10, Math.min(100, intensity));
+
+  return { key: triggerKey, ...data, base_intensity: intensity };
 }
 
-export function detectAudienceType(nicheCategory: string): 'seeker' | 'feeler' {
-  return SEEKER_NICHES.includes(nicheCategory) ? 'seeker' : 'feeler';
+
+const MODULE_4_COMPOSITION_TABLE: Record<NicheKey, Omit<CompositionProfile, 'accent'>> = {
+  educational:   { name: 'Concept + Result', layout: 'Split screen or concept visualization, bright clean background', primary: { element: 'Result or outcome visualization', weight: 60 }, secondary: { element: 'Concept diagram or before state', weight: 30 } },
+  mystery:       { name: 'Obscurity + Scale', layout: 'Partial visibility, dark atmospheric tones with depth', primary: { element: 'Obscured or partially revealed subject', weight: 60 }, secondary: { element: 'Scale reference or environmental context', weight: 30 } },
+  storytelling:  { name: 'Dramatic Freeze-Frame', layout: 'Emotional facial close-up, cinematic framing', primary: { element: 'Emotional face or dramatic moment', weight: 60 }, secondary: { element: 'Context setting or story element', weight: 30 } },
+  tech:          { name: 'Object Focus', layout: 'Extreme close-up with depth-of-field blur', primary: { element: 'Product or device in sharp focus', weight: 60 }, secondary: { element: 'Blurred context or comparison element', weight: 30 } },
+  finance:       { name: 'Reaction + Outcome', layout: 'Human face contrasted with graph, arrow, or number', primary: { element: 'Expressive human face or reaction', weight: 60 }, secondary: { element: 'Financial graph, arrow, or monetary figure', weight: 30 } },
+  entertainment: { name: 'Energy + Action', layout: 'High-energy action shot, saturated colors', primary: { element: 'Peak action moment or expressive face', weight: 60 }, secondary: { element: 'Context or reaction element', weight: 30 } },
+  health:        { name: 'Transformation + Proof', layout: 'Before/after or body transformation, clean background', primary: { element: 'Result or transformation visual', weight: 60 }, secondary: { element: 'Starting point or method visual', weight: 30 } },
+  cooking:       { name: 'Appetizing Focus', layout: 'Close-up food shot, warm lighting, vibrant colors', primary: { element: 'Finished dish in appetizing presentation', weight: 60 }, secondary: { element: 'Key ingredient or process hint', weight: 30 } },
+};
+
+function module4_selectComposition(niche: NicheProfile): CompositionProfile {
+  const data = MODULE_4_COMPOSITION_TABLE[niche.key];
+  return { ...data, accent: { element: 'Text or hook graphic', weight: 10 } };
 }
 
-export function selectEmotionalTrigger(nicheCategory: string, competitionLevel: string): EmotionalTrigger {
-  const triggerKey = NICHE_TRIGGER_MAP[nicheCategory] || 'curiosity';
-  return EMOTIONAL_TRIGGERS[triggerKey];
+
+const MODULE_5_TEXT_RULES: Record<AudienceType, TextProfile> = {
+  seeker: {
+    max_words: 4,
+    placement: 'bottom',
+    contrast: 'high',
+    rule: 'Use 2-4 words max. Bold high-contrast text. Clarify value or result. Position without covering main subject. Never repeat the video title.',
+  },
+  feeler: {
+    max_words: 3,
+    placement: 'overlay',
+    contrast: 'high',
+    rule: 'Minimal or no text. Only if creating curiosity gap or time context. Maximum 3 words. Bold and high contrast. Never repeat the video title.',
+  },
+};
+
+function module5_decideText(audience: AudienceProfile): TextProfile {
+  return MODULE_5_TEXT_RULES[audience.type];
 }
 
-export function selectComposition(nicheCategory: string): CompositionRule {
-  return COMPOSITION_RULES[nicheCategory] || COMPOSITION_RULES['entertainment'];
+
+interface ColorEntry {
+  dominant: string;
+  accent: string;
+  background: string;
+  rule: string;
 }
 
-export function decideTextStrategy(audienceType: 'seeker' | 'feeler'): string {
-  if (audienceType === 'seeker') {
-    return 'Use 2-4 words max. Bold high-contrast text. Clarify value or result. Position without covering main subject. Never repeat the video title.';
-  }
-  return 'Minimal or no text. Use only if creating curiosity gap or adding scale/time context. Maximum 3 words. Bold and high contrast. Never repeat the video title.';
-}
+const MODULE_6_COLOR_TABLE: Record<NicheKey, ColorEntry> = {
+  mystery:       { dominant: 'deep blue, dark purple', accent: 'orange, red', background: 'dark gradient', rule: 'Cool dominant, warm accent. High luminance contrast. No flat lighting.' },
+  finance:       { dominant: 'green, gold', accent: 'white, silver', background: 'black', rule: 'Green/gold primary on black. High contrast number overlays. Opposite color pairing.' },
+  educational:   { dominant: 'bright blue, clean white', accent: 'high saturation accent', background: 'white, light blue, soft yellow', rule: 'Bright neutral background. Clean and readable. High saturation accents for key elements.' },
+  entertainment: { dominant: 'bold primary colors', accent: 'contrasting secondary', background: 'vibrant gradient', rule: 'High saturation across the board. Bold primary colors. Maximum visual pop.' },
+  tech:          { dominant: 'dark charcoal, silver', accent: 'product brand color', background: 'dark gradient', rule: 'Clean modern palette. Dark background with product accents. Subtle gradients. Premium metallic.' },
+  storytelling:  { dominant: 'warm or cool cinematic', accent: 'contrasting highlight', background: 'cinematic grade', rule: 'Cinematic color grading. Strong color contrast between subject and background.' },
+  health:        { dominant: 'fresh green, clean white', accent: 'energetic orange', background: 'bright natural', rule: 'Fresh greens, clean whites, energetic oranges. Natural and healthy. Bright optimistic tones.' },
+  cooking:       { dominant: 'warm golden, amber', accent: 'rich red', background: 'warm natural', rule: 'Warm tones: golden, amber, rich red. Appetizing palette. Natural warm lighting.' },
+};
 
-export function selectColorStrategy(nicheCategory: string, competitionLevel: string): string {
-  let strategy = COLOR_STRATEGIES[nicheCategory] || COLOR_STRATEGIES['entertainment'];
-  if (competitionLevel === 'high') {
-    strategy += ' Increase contrast by 20%. Use bolder opposite color pairings for pattern interruption.';
-  }
-  return strategy;
-}
+const MODULE_6_CONTRAST_BOOST: Record<CompetitionLevel, number> = {
+  low: 0,
+  medium: 10,
+  high: 20,
+};
 
-export function getBrandingMarker(): string {
-  return 'Consistent font family. Same color grading preset. Recurring visual marker (corner badge, consistent face position, or subtle border). Recognition without reading channel name.';
-}
-
-export function getVisualHierarchy(): string {
-  return '60-30-10 rule: 60% primary element (highest contrast), 30% context background (lower contrast), 10% text or hook graphic. Leave 20% negative space. Guide eye in Z-pattern.';
-}
-
-export function getPsychologicalHook(nicheCategory: string): string {
-  const hooks: Record<string, string> = {
-    educational: 'Imply transformation: show the gap between not knowing and knowing. Hidden information dynamic.',
-    mystery: 'Pattern interruption + hidden information. Thumbnail must imply something unrevealed.',
-    storytelling: 'Micro-story moment frozen in time. Tension at peak. Viewer must know what happens next.',
-    tech: 'Pattern interruption through unexpected scale or angle. Imply hidden capability or revelation.',
-    finance: 'Threat vs reward dynamic. Show potential gain or loss. Implied transformation.',
-    entertainment: 'Pattern interruption + micro-story moment. Peak emotion or absurd contrast.',
-    health: 'Before/after transformation dynamic. Implied reward for watching.',
-    cooking: 'Appetizing reveal. Hidden recipe or technique. Reward anticipation.'
-  };
-  return hooks[nicheCategory] || hooks['entertainment'];
-}
-
-export function calculateEmotionalIntensity(competitionLevel: string, ctr?: number): number {
-  let intensity = 50;
-  if (competitionLevel === 'high') intensity += 20;
-  if (competitionLevel === 'medium') intensity += 10;
-  if (ctr !== undefined && ctr < 3) intensity += 15;
-  if (ctr !== undefined && ctr > 8) intensity -= 20;
-  return Math.max(10, Math.min(100, intensity));
-}
-
-export function diagnoseCTR(ctr: number): CTRDiagnosis {
-  if (ctr < 3) {
-    return {
-      action: 'increase_intensity',
-      adjustments: [
-        'Increase emotional intensity',
-        'Improve luminance contrast',
-        'Strengthen curiosity gap',
-        'Add pattern interruption element',
-        'Make primary element more dominant'
-      ]
-    };
-  }
-  if (ctr > 8) {
-    return {
-      action: 'reduce_exaggeration',
-      adjustments: [
-        'Reduce exaggeration to match content',
-        'Align thumbnail more closely with actual video',
-        'Maintain click appeal but increase authenticity'
-      ]
-    };
+function module6_selectColor(niche: NicheProfile, competition: CompetitionLevel): ColorProfile {
+  const entry = MODULE_6_COLOR_TABLE[niche.key];
+  const boost = MODULE_6_CONTRAST_BOOST[competition];
+  let rule = entry.rule;
+  if (boost > 0) {
+    rule += ` Increase contrast by ${boost}%. Use bolder opposite color pairings for pattern interruption.`;
   }
   return {
-    action: 'maintain',
-    adjustments: ['Current strategy is performing well. Maintain consistency.']
+    dominant: entry.dominant,
+    accent: entry.accent,
+    background: entry.background,
+    contrast_boost: boost,
+    rule,
   };
 }
+
+
+const MODULE_7_MARKERS: Record<NicheKey, string> = {
+  educational: 'corner badge with topic icon',
+  mystery: 'dark vignette border',
+  storytelling: 'cinematic letterbox bars',
+  tech: 'product silhouette watermark',
+  finance: 'green money accent line',
+  entertainment: 'neon glow border accent',
+  health: 'clean white frame edge',
+  cooking: 'warm gradient corner fade',
+};
+
+function module7_branding(niche: NicheProfile): BrandingProfile {
+  return {
+    font_consistency: true,
+    color_grading: true,
+    recurring_marker: MODULE_7_MARKERS[niche.key],
+    position_lock: 'consistent face/subject position across thumbnails',
+  };
+}
+
+
+const MODULE_8_HOOKS: Record<NicheKey, HookProfile> = {
+  educational:   { mechanism: 'information_gap', description: 'Show gap between not knowing and knowing. Hidden information dynamic.' },
+  mystery:       { mechanism: 'pattern_interrupt', description: 'Pattern interruption + hidden information. Imply something unrevealed.' },
+  storytelling:  { mechanism: 'micro_story', description: 'Micro-story moment frozen in time. Tension at peak. Must know what happens next.' },
+  tech:          { mechanism: 'reveal', description: 'Pattern interruption through unexpected scale or angle. Imply hidden capability.' },
+  finance:       { mechanism: 'threat_reward', description: 'Threat vs reward dynamic. Show potential gain or loss. Implied transformation.' },
+  entertainment: { mechanism: 'absurd_contrast', description: 'Pattern interruption + micro-story moment. Peak emotion or absurd contrast.' },
+  health:        { mechanism: 'transformation', description: 'Before/after transformation dynamic. Implied reward for watching.' },
+  cooking:       { mechanism: 'appetizing_reveal', description: 'Appetizing reveal. Hidden recipe or technique. Reward anticipation.' },
+};
+
+function module8_hook(niche: NicheProfile): HookProfile {
+  return MODULE_8_HOOKS[niche.key];
+}
+
+
+const CTR_RULES: { condition: (ctr: number) => boolean; action: CTRDiagnosis['action']; adjustments: string[] }[] = [
+  {
+    condition: (ctr) => ctr < 3,
+    action: 'increase_intensity',
+    adjustments: [
+      'Increase emotional intensity',
+      'Improve luminance contrast',
+      'Strengthen curiosity gap',
+      'Add pattern interruption element',
+      'Make primary element more dominant',
+    ],
+  },
+  {
+    condition: (ctr) => ctr > 8,
+    action: 'reduce_exaggeration',
+    adjustments: [
+      'Reduce exaggeration to match content',
+      'Align thumbnail more closely with actual video',
+      'Maintain click appeal but increase authenticity',
+    ],
+  },
+];
+
+export function diagnoseCTR(ctr: number): CTRDiagnosis {
+  for (const rule of CTR_RULES) {
+    if (rule.condition(ctr)) {
+      return { action: rule.action, adjustments: rule.adjustments };
+    }
+  }
+  return { action: 'maintain', adjustments: ['Current strategy is performing well. Maintain consistency.'] };
+}
+
 
 export function generateStrategy(
   niche: string,
   idea: string,
-  competitionLevel: 'low' | 'medium' | 'high' = 'medium',
+  competitionLevel: CompetitionLevel = 'medium',
   ctr?: number
 ): ThumbnailStrategy {
-  const nicheCategory = classifyNiche(niche, idea);
-  const audienceType = detectAudienceType(nicheCategory);
-  const trigger = selectEmotionalTrigger(nicheCategory, competitionLevel);
-  const composition = selectComposition(nicheCategory);
-  const textStrategy = decideTextStrategy(audienceType);
-  const colorStrategy = selectColorStrategy(nicheCategory, competitionLevel);
-  const emotionalIntensity = calculateEmotionalIntensity(competitionLevel, ctr);
+  const nicheProfile = module1_classifyNiche(niche, idea);
+  const audienceProfile = module2_detectAudience(nicheProfile);
+  const triggerProfile = module3_selectTrigger(nicheProfile, competitionLevel, ctr);
+  const compositionProfile = module4_selectComposition(nicheProfile);
+  const textProfile = module5_decideText(audienceProfile);
+  const colorProfile = module6_selectColor(nicheProfile, competitionLevel);
+  const brandingProfile = module7_branding(nicheProfile);
+  const hookProfile = module8_hook(nicheProfile);
 
   return {
-    niche_category: nicheCategory,
-    audience_type: audienceType,
+    niche_category: nicheProfile.key,
+    audience_type: audienceProfile.type,
     competition_level: competitionLevel,
-    emotional_trigger: trigger.name,
-    emotional_intensity: emotionalIntensity,
-    composition_rule: composition.name,
-    primary_element: composition.primary,
-    secondary_element: composition.secondary,
-    text_strategy: textStrategy,
-    color_strategy: colorStrategy,
-    branding_marker: getBrandingMarker(),
-    visual_hierarchy: getVisualHierarchy(),
-    psychological_hook: getPsychologicalHook(nicheCategory)
+    emotional_trigger: triggerProfile.label,
+    emotional_intensity: triggerProfile.base_intensity,
+    composition_rule: compositionProfile.name,
+    primary_element: `${compositionProfile.primary.element} (${compositionProfile.primary.weight}%)`,
+    secondary_element: `${compositionProfile.secondary.element} (${compositionProfile.secondary.weight}%)`,
+    text_strategy: `[${textProfile.placement.toUpperCase()}] max ${textProfile.max_words} words | contrast: ${textProfile.contrast} — ${textProfile.rule}`,
+    color_strategy: `[${colorProfile.dominant}] + [${colorProfile.accent}] on [${colorProfile.background}] | boost: +${colorProfile.contrast_boost}% — ${colorProfile.rule}`,
+    branding_marker: `${brandingProfile.recurring_marker} | font_lock: ${brandingProfile.font_consistency} | color_grade_lock: ${brandingProfile.color_grading} | ${brandingProfile.position_lock}`,
+    visual_hierarchy: `60% primary (highest contrast) → 30% context (lower contrast) → 10% ${compositionProfile.accent.element} | 20% negative space | Z-pattern eye flow`,
+    psychological_hook: `[${hookProfile.mechanism}] ${hookProfile.description}`,
   };
 }
+
 
 export function strategyToPromptContext(strategy: ThumbnailStrategy): string {
   return `THUMBNAIL STRATEGY DIRECTIVES:
 
-NICHE: ${strategy.niche_category}
-AUDIENCE: ${strategy.audience_type} (${strategy.audience_type === 'seeker' ? 'search-driven, values clarity' : 'browse-driven, values emotion'})
-COMPETITION: ${strategy.competition_level}
-EMOTIONAL INTENSITY: ${strategy.emotional_intensity}/100
+[MODULE 1] NICHE: ${strategy.niche_category}
+[MODULE 2] AUDIENCE: ${strategy.audience_type} (${strategy.audience_type === 'seeker' ? 'search-driven, values clarity' : 'browse-driven, values emotion'})
+[CONFIG] COMPETITION: ${strategy.competition_level}
+[MODULE 3] EMOTIONAL TRIGGER: ${strategy.emotional_trigger} | INTENSITY: ${strategy.emotional_intensity}/100
 
-EMOTIONAL TRIGGER: ${strategy.emotional_trigger}
-COMPOSITION: ${strategy.composition_rule}
-- Primary Element (60%): ${strategy.primary_element}
-- Secondary Element (30%): ${strategy.secondary_element}
-- Remaining 10%: Text or hook graphic
+[MODULE 4] COMPOSITION: ${strategy.composition_rule}
+- Primary Element: ${strategy.primary_element}
+- Secondary Element: ${strategy.secondary_element}
+- Visual Hierarchy: ${strategy.visual_hierarchy}
 
-VISUAL HIERARCHY: ${strategy.visual_hierarchy}
+[MODULE 5] TEXT RULES: ${strategy.text_strategy}
 
-TEXT RULES: ${strategy.text_strategy}
+[MODULE 6] COLOR STRATEGY: ${strategy.color_strategy}
 
-COLOR STRATEGY: ${strategy.color_strategy}
+[MODULE 7] BRANDING: ${strategy.branding_marker}
 
-PSYCHOLOGICAL HOOK: ${strategy.psychological_hook}
-
-BRANDING: ${strategy.branding_marker}`;
-}
-
-export function formatStrategyDisplay(strategy: ThumbnailStrategy): string {
-  return JSON.stringify({
-    niche_category: strategy.niche_category,
-    audience_type: strategy.audience_type,
-    competition_level: strategy.competition_level,
-    emotional_trigger: strategy.emotional_trigger,
-    emotional_intensity: `${strategy.emotional_intensity}/100`,
-    composition_rule: strategy.composition_rule,
-    primary_element: strategy.primary_element,
-    secondary_element: strategy.secondary_element,
-    text_strategy: strategy.text_strategy.substring(0, 80) + '...',
-    color_strategy: strategy.color_strategy.substring(0, 80) + '...',
-    branding_marker: 'Consistent font + color grading + visual marker',
-    psychological_hook: strategy.psychological_hook.substring(0, 80) + '...'
-  }, null, 2);
+[MODULE 8] PSYCHOLOGICAL HOOK: ${strategy.psychological_hook}`;
 }
