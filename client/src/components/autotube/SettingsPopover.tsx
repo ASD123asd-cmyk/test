@@ -1,5 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { useSettings } from '@/contexts/SettingsContext';
+import { useAuth } from '@/contexts/AuthContext';
 import { SettingsIcon } from './icons/SettingsIcon';
 import Button from './ui/Button';
 import { EyeIcon } from './icons/EyeIcon';
@@ -7,6 +8,7 @@ import { EyeSlashIcon } from './icons/EyeSlashIcon';
 
 const SettingsPopover: React.FC = () => {
   const { t } = useSettings();
+  const { user, saveSettings } = useAuth();
   const [isOpen, setIsOpen] = useState(false);
   const popoverRef = useRef<HTMLDivElement>(null);
   
@@ -99,6 +101,22 @@ const SettingsPopover: React.FC = () => {
         ? selectedProvider 
         : currentAvailable[0] || 'gemini';
       localStorage.setItem('selected_ai_provider', providerToSave);
+
+      if (user) {
+        const keys = [
+          'gemini_api_key', 'pexels_api_key', 'elevenlabs_api_key',
+          'gemini_tts_api_key', 'openrouter_api_key', 'custom_api_url',
+          'custom_api_key', 'custom_model_name', 'nano_banana_api_key',
+          'youtube_api_key', 'google_analytics_key', 'selected_ai_provider'
+        ];
+        const settingsToSync: Record<string, string> = {};
+        keys.forEach(key => {
+          const val = localStorage.getItem(key);
+          if (val) settingsToSync[key] = val;
+        });
+        saveSettings(settingsToSync).catch(err => console.error('Settings sync error:', err));
+      }
+
       alert(t('keys_updated_success'));
       setIsOpen(false);
   };

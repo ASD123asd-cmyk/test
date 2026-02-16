@@ -14,9 +14,10 @@ interface ProjectListProps {
   onSelectProject: (project: ProjectData) => void;
   onNewProject: () => void;
   onOpenGrowthAgent?: () => void;
+  logoutButton?: React.ReactNode;
 }
 
-const ProjectList: React.FC<ProjectListProps> = ({ projects, onSelectProject, onNewProject, onOpenGrowthAgent }) => {
+const ProjectList: React.FC<ProjectListProps> = ({ projects, onSelectProject, onNewProject, onOpenGrowthAgent, logoutButton }) => {
   const { t } = useSettings();
 
   return (
@@ -26,7 +27,8 @@ const ProjectList: React.FC<ProjectListProps> = ({ projects, onSelectProject, on
           <LogoIcon className="w-8 h-8" />
           <h1 className="text-xl font-extrabold text-gray-900 dark:text-white tracking-tight">{t('appName')}</h1>
         </div>
-        <div className="flex items-center gap-1">
+        <div className="flex items-center gap-2">
+            {logoutButton}
             <ThemeSwitcher />
             <LanguageSwitcher />
         </div>

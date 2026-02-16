@@ -1,7 +1,8 @@
-import { useState, useMemo, useEffect, useCallback } from 'react';
+import { useState, useMemo, useEffect, useCallback, useRef } from 'react';
 import { STAGE_DEFINITIONS } from './constants';
 import { useYouTubeWorkflow } from './hooks/autotube/useYouTubeWorkflow';
 import { useSettings, SettingsProvider } from './contexts/SettingsContext';
+import { AuthProvider, useAuth } from './contexts/AuthContext';
 import { ProjectData } from './types';
 import StageSidebar from './components/autotube/StageSidebar';
 import NicheSelection from './components/autotube/stages/NicheSelection';
@@ -23,8 +24,9 @@ import LanguageSwitcher from './components/autotube/LanguageSwitcher';
 import ThemeSwitcher from './components/autotube/ThemeSwitcher';
 import { VideoLibrary } from './components/autotube/VideoLibrary';
 import YouTubeChannelGrowthAgent from './components/autotube/YouTubeChannelGrowthAgent';
+import AuthPage from './components/autotube/AuthPage';
 
-type View = 'loading' | 'landing' | 'list' | 'workflow' | 'video-library' | 'growth-agent';
+type View = 'loading' | 'auth' | 'landing' | 'list' | 'workflow' | 'video-library' | 'growth-agent';
 
 const AutoTubeApp = () => {
   const [view, setView] = useState<View>('loading');
@@ -33,47 +35,143 @@ const AutoTubeApp = () => {
   const [userId, setUserId] = useState<string>('');
   const { t } = useSettings();
   const [isBannerVisible, setIsBannerVisible] = useState(true);
+  const { user, loading: authLoading, isConfigured: supabaseConfigured, signOut, saveSettings, loadSettings, saveProjects, loadProjects } = useAuth();
+  const [skippedAuth, setSkippedAuth] = useState(false);
+  const syncDoneRef = useRef(false);
   
   const workflow = useYouTubeWorkflow(activeProject);
 
-  useEffect(() => {
-    const geminiKey = localStorage.getItem('gemini_api_key');
-    const openrouterKey = localStorage.getItem('openrouter_api_key');
-    const pexelsKey = localStorage.getItem('pexels_api_key');
-    const hasAiKey = geminiKey || openrouterKey;
-    
-    // Generate or get user ID
-    let storedUserId = localStorage.getItem('autotube_user_id');
-    if (!storedUserId) {
-      storedUserId = crypto.randomUUID();
-      localStorage.setItem('autotube_user_id', storedUserId);
+  const syncFromServer = useCallback(async () => {
+    if (!user || syncDoneRef.current) return;
+    syncDoneRef.current = true;
+
+    try {
+      const serverSettings = await loadSettings();
+      const allKeys = [
+        'gemini_api_key', 'pexels_api_key', 'elevenlabs_api_key',
+        'gemini_tts_api_key', 'openrouter_api_key', 'custom_api_url',
+        'custom_api_key', 'custom_model_name', 'nano_banana_api_key',
+        'youtube_api_key', 'google_analytics_key', 'selected_ai_provider'
+      ];
+
+      const localHasKeys = allKeys.some(k => localStorage.getItem(k));
+
+      if (serverSettings && Object.keys(serverSettings).length > 0) {
+        allKeys.forEach(key => {
+          if (serverSettings[key]) {
+            localStorage.setItem(key, serverSettings[key]);
+          }
+        });
+      } else if (localHasKeys) {
+        const localSettings: Record<string, string> = {};
+        allKeys.forEach(key => {
+          const val = localStorage.getItem(key);
+          if (val) localSettings[key] = val;
+        });
+        if (Object.keys(localSettings).length > 0) {
+          await saveSettings(localSettings);
+        }
+      }
+
+      const serverProjects = await loadProjects();
+      let localProjects: any[] = [];
+      try {
+        localProjects = JSON.parse(localStorage.getItem('autotube_projects') || '[]');
+      } catch {}
+
+      if (serverProjects.length > 0 && localProjects.length === 0) {
+        localStorage.setItem('autotube_projects', JSON.stringify(serverProjects));
+      } else if (serverProjects.length === 0 && localProjects.length > 0) {
+        await saveProjects(localProjects);
+      } else if (serverProjects.length > 0 && localProjects.length > 0) {
+        const mergedMap = new Map<string, any>();
+        serverProjects.forEach((p: any) => mergedMap.set(p.id, p));
+        localProjects.forEach((p: any) => mergedMap.set(p.id, p));
+        const merged = Array.from(mergedMap.values());
+        localStorage.setItem('autotube_projects', JSON.stringify(merged));
+        await saveProjects(merged);
+      }
+    } catch (err) {
+      console.error('Sync error:', err);
     }
-    setUserId(storedUserId);
-    
-    // Allow access to project list and growth agent even without API keys
-    // API keys are only required for actual video creation workflow
-    const hasRequiredKeys = hasAiKey && pexelsKey;
-    
-    if (!hasRequiredKeys) {
-        // Show landing page to set up API keys
-        setView('landing');
-        return;
+  }, [user, loadSettings, loadProjects, saveSettings, saveProjects]);
+
+  const syncToServer = useCallback(async () => {
+    if (!user) return;
+
+    const keys = [
+      'gemini_api_key', 'pexels_api_key', 'elevenlabs_api_key',
+      'gemini_tts_api_key', 'openrouter_api_key', 'custom_api_url',
+      'custom_api_key', 'custom_model_name', 'nano_banana_api_key',
+      'youtube_api_key', 'google_analytics_key', 'selected_ai_provider'
+    ];
+    const settings: Record<string, string> = {};
+    keys.forEach(key => {
+      const val = localStorage.getItem(key);
+      if (val) settings[key] = val;
+    });
+    if (Object.keys(settings).length > 0) {
+      await saveSettings(settings);
     }
 
     try {
+      const localProjects = JSON.parse(localStorage.getItem('autotube_projects') || '[]');
+      if (localProjects.length > 0) {
+        await saveProjects(localProjects);
+      }
+    } catch {}
+  }, [user, saveSettings, saveProjects]);
+
+  useEffect(() => {
+    if (authLoading) return;
+
+    if (supabaseConfigured && !user && !skippedAuth) {
+      setView('auth');
+      return;
+    }
+
+    const initApp = async () => {
+      if (user) {
+        setUserId(user.id);
+        localStorage.setItem('autotube_user_id', user.id);
+        await syncFromServer();
+      } else {
+        let storedUserId = localStorage.getItem('autotube_user_id');
+        if (!storedUserId) {
+          storedUserId = crypto.randomUUID();
+          localStorage.setItem('autotube_user_id', storedUserId);
+        }
+        setUserId(storedUserId);
+      }
+
+      const geminiKey = localStorage.getItem('gemini_api_key');
+      const openrouterKey = localStorage.getItem('openrouter_api_key');
+      const pexelsKey = localStorage.getItem('pexels_api_key');
+      const hasAiKey = geminiKey || openrouterKey;
+      const hasRequiredKeys = hasAiKey && pexelsKey;
+
+      if (!hasRequiredKeys) {
+        setView('landing');
+        return;
+      }
+
+      try {
         const savedProjects = JSON.parse(localStorage.getItem('autotube_projects') || '[]') as ProjectData[];
         setProjects(savedProjects);
         if (savedProjects.length > 0) {
-            setView('list');
+          setView('list');
         } else {
-            handleStartNewProject();
+          handleStartNewProject();
         }
-    } catch (error) {
+      } catch (error) {
         console.error("Failed to parse projects from localStorage", error);
         localStorage.removeItem('autotube_projects');
         handleStartNewProject();
-    }
-  }, []);
+      }
+    };
+
+    initApp();
+  }, [authLoading, user, skippedAuth, supabaseConfigured]);
 
   const saveActiveProject = useCallback((updatedData: ProjectData) => {
     setProjects(currentProjects => {
@@ -85,9 +183,12 @@ const AutoTubeApp = () => {
             newProjects = [...currentProjects, updatedData];
         }
         localStorage.setItem('autotube_projects', JSON.stringify(newProjects));
+        if (user) {
+          saveProjects(newProjects).catch(err => console.error('Project sync error:', err));
+        }
         return newProjects;
     });
-  }, []);
+  }, [user, saveProjects]);
 
   useEffect(() => {
     if (workflow.projectData && workflow.projectData.id && workflow.projectData.name) {
@@ -97,6 +198,9 @@ const AutoTubeApp = () => {
   }, [workflow.projectData, saveActiveProject]);
 
   const handleKeysSaved = () => {
+    if (user) {
+      syncToServer();
+    }
     window.location.reload();
   };
 
@@ -129,6 +233,17 @@ const AutoTubeApp = () => {
     setView('list');
   };
 
+  const handleLogout = async () => {
+    await signOut();
+    syncDoneRef.current = false;
+    setSkippedAuth(false);
+    setView('auth');
+  };
+
+  const handleSkipAuth = () => {
+    setSkippedAuth(true);
+  };
+
   const STAGES = useMemo(() => STAGE_DEFINITIONS.map(s => ({
     stage_name: t(s.name_key),
     description: t(s.description_key),
@@ -156,13 +271,30 @@ const AutoTubeApp = () => {
       default: return <div>{t('unknown_stage')}</div>;
     }
   };
+
+  const LogoutButton = () => {
+    if (!user) return null;
+    return (
+      <button
+        onClick={handleLogout}
+        className="px-3 py-1.5 text-xs font-bold rounded-lg bg-red-100 dark:bg-red-900/30 text-red-600 dark:text-red-400 hover:bg-red-200 dark:hover:bg-red-900/50 transition-all"
+        data-testid="button-logout"
+      >
+        {t('auth_logout')}
+      </button>
+    );
+  };
   
-  if (view === 'loading') {
+  if (view === 'loading' || authLoading) {
     return (
         <div className="min-h-screen bg-gray-100 dark:bg-gray-900 flex items-center justify-center">
             <Spinner />
         </div>
     );
+  }
+
+  if (view === 'auth') {
+    return <AuthPage onSkip={handleSkipAuth} />;
   }
   
   if (view === 'landing') {
@@ -173,7 +305,7 @@ const AutoTubeApp = () => {
       return (
         <>
             {view === 'list' && (
-                <ProjectList projects={projects} onSelectProject={handleSelectProject} onNewProject={handleStartNewProject} onOpenGrowthAgent={handleOpenGrowthAgent} />
+                <ProjectList projects={projects} onSelectProject={handleSelectProject} onNewProject={handleStartNewProject} onOpenGrowthAgent={handleOpenGrowthAgent} logoutButton={<LogoutButton />} />
             )}
 
             {view === 'growth-agent' && (
@@ -188,10 +320,11 @@ const AutoTubeApp = () => {
                                 onClick={() => setView('list')}
                                 className="px-4 py-2 text-sm font-bold rounded-lg bg-gray-200 dark:bg-gray-700 text-gray-800 dark:text-white hover:bg-gray-300 dark:hover:bg-gray-600 transition-all"
                             >
-                                ← {t('back_to_projects')}
+                                {t('back_to_projects')}
                             </button>
                         </div>
                         <div className="flex items-center gap-3">
+                            <LogoutButton />
                             <ThemeSwitcher />
                             <LanguageSwitcher />
                         </div>
@@ -212,6 +345,7 @@ const AutoTubeApp = () => {
                             <h1 className="text-xl font-extrabold text-gray-900 dark:text-white tracking-tight truncate">{activeProject?.name || t('new_project')}</h1>
                             <LogoIcon className="w-8 h-8" />
                             <div className="flex items-center gap-1">
+                                <LogoutButton />
                                 <ThemeSwitcher />
                                 <LanguageSwitcher />
                             </div>
@@ -263,7 +397,9 @@ const AutoTubeApp = () => {
 function App() {
   return (
     <SettingsProvider>
-      <AutoTubeApp />
+      <AuthProvider>
+        <AutoTubeApp />
+      </AuthProvider>
     </SettingsProvider>
   );
 }

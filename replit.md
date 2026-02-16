@@ -159,8 +159,42 @@ Generated videos saved to `public/videos/` and served via `/videos` route
 - FFmpeg (installed via Nix)
 - fluent-ffmpeg npm package
 
+## Authentication & Data Sync (Supabase)
+
+The app supports optional Supabase authentication for cross-device access:
+
+### Environment Variables Required
+- `VITE_SUPABASE_URL` - Supabase project URL
+- `VITE_SUPABASE_ANON_KEY` - Supabase anonymous key
+
+### How It Works
+- When Supabase is configured, users see a login/register page first
+- After login, API keys and projects are synced from the server
+- Users can skip auth and use the app locally (data stays in localStorage)
+- When logged in, settings and projects are automatically synced to PostgreSQL
+- Logout button appears in the header when logged in
+
+### Backend Storage
+- `user_settings` table: Stores API keys per Supabase user ID
+- `user_projects` table: Stores projects per Supabase user ID
+- Uses PostgreSQL (Drizzle ORM) for persistent storage
+
+### Key Files
+- `client/src/lib/supabase.ts` - Supabase client (gracefully handles missing config)
+- `client/src/contexts/AuthContext.tsx` - Auth context with sync methods
+- `client/src/components/autotube/AuthPage.tsx` - Login/Register UI
+- `server/db.ts` - PostgreSQL connection via Drizzle
+- `server/storage.ts` - DatabaseStorage implementation
+
 ## Recent Changes
 
+- February 2026: Added Supabase authentication and cross-device sync
+  - Login/Register page with email/password auth
+  - API keys stored server-side per user
+  - Projects synced to PostgreSQL database
+  - Supports Arabic and English UI
+  - Graceful fallback when Supabase not configured
+  - Logout button in app header
 - January 2025: Cloned from GitHub and integrated into Replit environment
 - Updated import paths for Replit project structure
 - Added Tailwind CSS animations for smooth transitions

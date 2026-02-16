@@ -51,3 +51,21 @@ export const insertVideoSchema = createInsertSchema(videoLibrary).pick({
 
 export type InsertVideo = z.infer<typeof insertVideoSchema>;
 export type VideoRecord = typeof videoLibrary.$inferSelect;
+
+export const userSettings = pgTable("user_settings", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  userId: varchar("user_id").notNull().unique(),
+  settings: json("settings").$type<Record<string, string>>().default({}),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+});
+
+export type UserSettingsRecord = typeof userSettings.$inferSelect;
+
+export const userProjects = pgTable("user_projects", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  userId: varchar("user_id").notNull().unique(),
+  projects: json("projects").$type<any[]>().default([]),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+});
+
+export type UserProjectsRecord = typeof userProjects.$inferSelect;

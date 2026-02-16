@@ -1,98 +1,96 @@
-import { type User, type InsertUser, type VideoRecord, type InsertVideo } from "@shared/schema";
-import { randomUUID } from "crypto";
-
-// modify the interface with any CRUD methods
-// you might need
+import { type User, type InsertUser, type VideoRecord, type InsertVideo, type UserSettingsRecord, type UserProjectsRecord, users, videoLibrary, userSettings, userProjects } from "@shared/schema";
+import { db } from "./db";
+import { eq, and } from "drizzle-orm";
 
 export interface IStorage {
   getUser(id: string): Promise<User | undefined>;
   getUserByUsername(username: string): Promise<User | undefined>;
   createUser(user: InsertUser): Promise<User>;
   
-  // Video library methods
   saveVideo(video: InsertVideo): Promise<VideoRecord>;
   getVideosByUser(userId: string): Promise<VideoRecord[]>;
   getVideoById(videoId: string): Promise<VideoRecord | undefined>;
   updateVideo(videoId: string, updates: Partial<InsertVideo>): Promise<VideoRecord | undefined>;
   deleteVideo(videoId: string): Promise<boolean>;
   getVideosByProject(userId: string, projectName: string): Promise<VideoRecord[]>;
+
+  getUserSettings(userId: string): Promise<Record<string, string> | null>;
+  saveUserSettings(userId: string, settings: Record<string, string>): Promise<void>;
+  getUserProjects(userId: string): Promise<any[]>;
+  saveUserProjects(userId: string, projects: any[]): Promise<void>;
 }
 
-export class MemStorage implements IStorage {
-  private users: Map<string, User>;
-  private videos: Map<string, VideoRecord>;
-
-  constructor() {
-    this.users = new Map();
-    this.videos = new Map();
-  }
-
+export class DatabaseStorage implements IStorage {
   async getUser(id: string): Promise<User | undefined> {
-    return this.users.get(id);
-  }
-
-  async getUserByUsername(username: string): Promise<User | undefined> {
-    return Array.from(this.users.values()).find(
-      (user) => user.username === username,
-    );
-  }
-
-  async createUser(insertUser: InsertUser): Promise<User> {
-    const id = randomUUID();
-    const user: User = { ...insertUser, id };
-    this.users.set(id, user);
+    const [user] = await db.select().from(users).where(eq(users.id, id));
     return user;
   }
 
-  // Video library implementations
+  async getUserByUsername(username: string): Promise<User | undefined> {
+    const [user] = await db.select().from(users).where(eq(users.username, username));
+    return user;
+  }
+
+  async createUser(insertUser: InsertUser): Promise<User> {
+    const [user] = await db.insert(users).values(insertUser).returning();
+    return user;
+  }
+
   async saveVideo(video: InsertVideo): Promise<VideoRecord> {
-    const id = randomUUID();
-    const now = new Date();
-    const videoRecord: VideoRecord = {
-      ...video,
-      id,
-      createdAt: now,
-      updatedAt: now,
-    };
-    this.videos.set(id, videoRecord);
-    return videoRecord;
+    const [record] = await db.insert(videoLibrary).values(video).returning();
+    return record;
   }
 
   async getVideosByUser(userId: string): Promise<VideoRecord[]> {
-    return Array.from(this.videos.values()).filter(
-      (video) => video.userId === userId,
-    );
+    return db.select().from(videoLibrary).where(eq(videoLibrary.userId, userId));
   }
 
   async getVideoById(videoId: string): Promise<VideoRecord | undefined> {
-    return this.videos.get(videoId);
+    const [video] = await db.select().from(videoLibrary).where(eq(videoLibrary.id, videoId));
+    return video;
   }
 
   async updateVideo(videoId: string, updates: Partial<InsertVideo>): Promise<VideoRecord | undefined> {
-    const video = this.videos.get(videoId);
-    if (!video) return undefined;
-    
-    const updated: VideoRecord = {
-      ...video,
-      ...updates,
-      id: video.id,
-      userId: video.userId,
-      createdAt: video.createdAt,
-      updatedAt: new Date(),
-    };
-    this.videos.set(videoId, updated);
-    return updated;
+    const [video] = await db.update(videoLibrary).set({ ...updates, updatedAt: new Date() }).where(eq(videoLibrary.id, videoId)).returning();
+    return video;
   }
 
   async deleteVideo(videoId: string): Promise<boolean> {
-    return this.videos.delete(videoId);
+    const result = await db.delete(videoLibrary).where(eq(videoLibrary.id, videoId)).returning();
+    return result.length > 0;
   }
 
   async getVideosByProject(userId: string, projectName: string): Promise<VideoRecord[]> {
-    return Array.from(this.videos.values()).filter(
-      (video) => video.userId === userId && video.projectName === projectName,
-    );
+    return db.select().from(videoLibrary).where(and(eq(videoLibrary.userId, userId), eq(videoLibrary.projectName, projectName)));
+  }
+
+  async getUserSettings(userId: string): Promise<Record<string, string> | null> {
+    const [record] = await db.select().from(userSettings).where(eq(userSettings.userId, userId));
+    return record?.settings || null;
+  }
+
+  async saveUserSettings(userId: string, settings: Record<string, string>): Promise<void> {
+    const [existing] = await db.select().from(userSettings).where(eq(userSettings.userId, userId));
+    if (existing) {
+      await db.update(userSettings).set({ settings, updatedAt: new Date() }).where(eq(userSettings.userId, userId));
+    } else {
+      await db.insert(userSettings).values({ userId, settings });
+    }
+  }
+
+  async getUserProjects(userId: string): Promise<any[]> {
+    const [record] = await db.select().from(userProjects).where(eq(userProjects.userId, userId));
+    return record?.projects || [];
+  }
+
+  async saveUserProjects(userId: string, projects: any[]): Promise<void> {
+    const [existing] = await db.select().from(userProjects).where(eq(userProjects.userId, userId));
+    if (existing) {
+      await db.update(userProjects).set({ projects, updatedAt: new Date() }).where(eq(userProjects.userId, userId));
+    } else {
+      await db.insert(userProjects).values({ userId, projects });
+    }
   }
 }
 
-export const storage = new MemStorage();
+export const storage = new DatabaseStorage();

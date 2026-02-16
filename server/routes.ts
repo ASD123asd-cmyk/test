@@ -1,6 +1,7 @@
-import type { Express } from "express";
+import type { Express, Request, Response, NextFunction } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
+import { createClient } from "@supabase/supabase-js";
 import { 
   generateVoice, 
   generateVoiceElevenLabs, 
@@ -352,6 +353,93 @@ export async function registerRoutes(
       videoUrl: job.videoUrl,
       error: job.error
     });
+  });
+
+  // ============ USER SETTINGS & PROJECTS ENDPOINTS ============
+
+  const supabaseUrl = process.env.VITE_SUPABASE_URL || '';
+  const supabaseServiceKey = process.env.VITE_SUPABASE_ANON_KEY || '';
+  const supabaseAdmin = supabaseUrl && supabaseServiceKey
+    ? createClient(supabaseUrl, supabaseServiceKey)
+    : null;
+
+  const verifyAuth = async (req: Request, res: Response, next: NextFunction) => {
+    if (!supabaseAdmin) {
+      return res.status(503).json({ error: 'Auth not configured' });
+    }
+    const authHeader = req.headers.authorization;
+    if (!authHeader || !authHeader.startsWith('Bearer ')) {
+      return res.status(401).json({ error: 'Missing authorization' });
+    }
+    const token = authHeader.replace('Bearer ', '');
+    try {
+      const { data: { user }, error } = await supabaseAdmin.auth.getUser(token);
+      if (error || !user) {
+        return res.status(401).json({ error: 'Invalid token' });
+      }
+      (req as any).userId = user.id;
+      next();
+    } catch {
+      return res.status(401).json({ error: 'Auth verification failed' });
+    }
+  };
+
+  app.get('/api/user-settings/:userId', verifyAuth, async (req, res) => {
+    try {
+      const authenticatedUserId = (req as any).userId;
+      if (req.params.userId !== authenticatedUserId) {
+        return res.status(403).json({ error: 'Forbidden' });
+      }
+      const settings = await storage.getUserSettings(authenticatedUserId);
+      res.json({ settings: settings || {} });
+    } catch (error: any) {
+      console.error('Get Settings Error:', error);
+      res.status(500).json({ error: error.message || 'فشل جلب الإعدادات' });
+    }
+  });
+
+  app.post('/api/user-settings', verifyAuth, async (req, res) => {
+    try {
+      const authenticatedUserId = (req as any).userId;
+      const { settings } = req.body;
+      if (!settings || typeof settings !== 'object') {
+        return res.status(400).json({ error: 'Settings object required' });
+      }
+      await storage.saveUserSettings(authenticatedUserId, settings);
+      res.json({ success: true });
+    } catch (error: any) {
+      console.error('Save Settings Error:', error);
+      res.status(500).json({ error: error.message || 'فشل حفظ الإعدادات' });
+    }
+  });
+
+  app.get('/api/user-projects/:userId', verifyAuth, async (req, res) => {
+    try {
+      const authenticatedUserId = (req as any).userId;
+      if (req.params.userId !== authenticatedUserId) {
+        return res.status(403).json({ error: 'Forbidden' });
+      }
+      const projects = await storage.getUserProjects(authenticatedUserId);
+      res.json({ projects });
+    } catch (error: any) {
+      console.error('Get Projects Error:', error);
+      res.status(500).json({ error: error.message || 'فشل جلب المشاريع' });
+    }
+  });
+
+  app.post('/api/user-projects', verifyAuth, async (req, res) => {
+    try {
+      const authenticatedUserId = (req as any).userId;
+      const { projects } = req.body;
+      if (!Array.isArray(projects)) {
+        return res.status(400).json({ error: 'Projects array required' });
+      }
+      await storage.saveUserProjects(authenticatedUserId, projects);
+      res.json({ success: true });
+    } catch (error: any) {
+      console.error('Save Projects Error:', error);
+      res.status(500).json({ error: error.message || 'فشل حفظ المشاريع' });
+    }
   });
 
   // ============ VIDEO LIBRARY ENDPOINTS ============
