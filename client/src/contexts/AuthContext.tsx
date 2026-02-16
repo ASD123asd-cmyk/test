@@ -61,16 +61,30 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const signUp = useCallback(async (email: string, password: string) => {
     if (!supabase) return { error: 'Supabase not configured' };
-    const { error } = await supabase.auth.signUp({ email, password });
-    if (error) return { error: error.message };
-    return { error: null };
+    try {
+      const { error } = await supabase.auth.signUp({ email, password });
+      if (error) return { error: error.message };
+      return { error: null };
+    } catch (err: any) {
+      if (err.message === 'Failed to fetch') {
+        return { error: 'Cannot connect to Supabase. Please check your Project URL is correct.' };
+      }
+      return { error: err.message || 'Unknown error' };
+    }
   }, []);
 
   const signIn = useCallback(async (email: string, password: string) => {
     if (!supabase) return { error: 'Supabase not configured' };
-    const { error } = await supabase.auth.signInWithPassword({ email, password });
-    if (error) return { error: error.message };
-    return { error: null };
+    try {
+      const { error } = await supabase.auth.signInWithPassword({ email, password });
+      if (error) return { error: error.message };
+      return { error: null };
+    } catch (err: any) {
+      if (err.message === 'Failed to fetch') {
+        return { error: 'Cannot connect to Supabase. Please check your Project URL is correct.' };
+      }
+      return { error: err.message || 'Unknown error' };
+    }
   }, []);
 
   const signOut = useCallback(async () => {
