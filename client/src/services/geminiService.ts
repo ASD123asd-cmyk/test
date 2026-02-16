@@ -751,8 +751,31 @@ export const generateSEO = async (projectData: ProjectData, language: string): P
  * Analyzes thumbnail styles from example images and returns a descriptive prompt.
  * Note: This function requires Gemini as it uses image input, which is not supported by OpenRouter/DeepSeek.
  */
-export const imagineThumbnailStyle = async (niche: string, idea: string, customInstructions?: string): Promise<string> => {
-    let prompt = `You are an expert YouTube thumbnail designer. Based on the following niche and video idea, imagine and create a unique, eye-catching thumbnail style that would attract viewers.
+export const imagineThumbnailStyle = async (niche: string, idea: string, customInstructions?: string, strategyContext?: string): Promise<string> => {
+    let prompt: string;
+
+    if (strategyContext) {
+        prompt = `You are an expert YouTube thumbnail designer operating as a decision-based AI system.
+
+You have been given a pre-analyzed thumbnail strategy. Your job is to generate a SINGLE detailed image generation prompt that precisely follows these strategic directives.
+
+${strategyContext}
+
+**Niche:** "${niche}"
+**Video Idea:** "${idea}"
+
+RULES:
+- Follow the composition rule exactly
+- Apply the emotional trigger through visual elements
+- Respect the 60-30-10 visual hierarchy
+- Follow the text strategy rules strictly
+- Apply the color strategy as specified
+- Include the psychological hook visually
+- Never mix multiple emotional triggers
+- Output ONE detailed prompt for an image generation AI
+- Be specific about: subject, pose, expression, lighting, colors, composition, text placement, background, style`;
+    } else {
+        prompt = `You are an expert YouTube thumbnail designer. Based on the following niche and video idea, imagine and create a unique, eye-catching thumbnail style that would attract viewers.
 
 **Niche:** "${niche}"
 **Video Idea:** "${idea}"
@@ -766,6 +789,7 @@ Create a detailed style description that includes:
 6. **Lighting**: Dramatic, soft, neon, natural, etc.
 
 The output should be a SINGLE detailed prompt that can be given to an image generation AI to create ONE thumbnail in this style. Be very specific and creative. Make it viral-worthy!`;
+    }
 
     if (customInstructions?.trim()) {
         prompt += `\n\n**Additional Instructions from User:**\n${customInstructions}`;

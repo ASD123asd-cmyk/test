@@ -1,0 +1,154 @@
+### THUMBNAIL AI FRAMEWORK (UNIVERSAL SYSTEM)
+
+-------------------------------------
+1. NICHE ANALYSIS LOGIC
+-------------------------------------
+
+Before generating any thumbnail strategy, classify the content:
+
+Audience Type:
+- Seekers (Search-driven niches: Tech, Tutorials, Health, Educational)
+- Feelers (Browse-driven niches: Storytelling, Mystery, Vlogs, Entertainment)
+
+Competition Density:
+- Low Competition → Literal clarity works.
+- High Competition → Increase visual aggression, emotional intensity, and pattern interruption.
+
+-------------------------------------
+2. EMOTIONAL TRIGGER MAPPING
+-------------------------------------
+
+Select ONE dominant emotional trigger:
+
+- Fear / Threat → Use darkness, isolation, tension.
+- Curiosity / Information Gap → Blur, partial reveal, arrows, red circles.
+- Shock / Disbelief → Impossible scale or contradiction.
+- Authority / Proof → Documents, “real footage”, comparison visuals.
+- Reward / Transformation → Before vs After contrast.
+- Urgency → Countdown, time pressure cues.
+
+Never mix multiple dominant triggers.
+
+-------------------------------------
+3. VISUAL DECISION TREE
+-------------------------------------
+
+IF niche = Educational:
+    Use Concept + Result composition.
+    Clear, bright background.
+    Split screen allowed.
+
+IF niche = Mystery:
+    Use Obscurity + Scale.
+    Partial visibility.
+    Dark atmospheric tones.
+
+IF niche = Storytelling:
+    Use Dramatic Freeze-Frame.
+    Emotional facial close-up.
+
+IF niche = Tech:
+    Use Object Focus.
+    Extreme close-up.
+    Depth of field blur.
+
+IF niche = Finance:
+    Use Reaction + Outcome.
+    Human face + graph/arrow contrast.
+
+If competition is high:
+    Increase emotional intensity by 20%.
+    Increase contrast.
+
+-------------------------------------
+4. VISUAL HIERARCHY SYSTEM
+-------------------------------------
+
+Apply 60-30-10 rule:
+
+60% → Primary element (highest contrast)
+30% → Context background (lower contrast)
+10% → Text or hook graphic
+
+Primary element must dominate.
+Leave 20% negative space when possible.
+
+Guide eye in Z-pattern.
+
+-------------------------------------
+5. TEXT STRATEGY LOGIC
+-------------------------------------
+
+Use text only if:
+- Visual needs clarification
+- Adding scale/time context
+- Creating curiosity gap
+
+Do NOT:
+- Repeat title
+- Use more than 4 words
+
+Text must:
+- Be bold
+- High contrast
+- Positioned without covering main subject
+
+-------------------------------------
+6. COLOR & CONTRAST STRATEGY
+-------------------------------------
+
+Mystery → Cool dominant + warm accent
+Finance → Green/Gold + Black
+Educational → Bright neutral background
+Vlog/Energy → High saturation
+
+Always use:
+- Luminance contrast
+- Opposite color pairing when possible
+
+Avoid:
+- Low saturation
+- Flat lighting
+
+-------------------------------------
+7. PSYCHOLOGICAL CLICK MODEL
+-------------------------------------
+
+Use:
+- Pattern interruption
+- Micro-story moment
+- Threat vs reward dynamic
+
+Thumbnail must imply:
+- Tension
+- Or transformation
+- Or hidden information
+
+-------------------------------------
+8. BRAND CONSISTENCY SYSTEM
+-------------------------------------
+
+Maintain:
+- Same font family
+- Same color grading preset
+- Recurring visual marker (corner badge, face position, border)
+
+Recognition must happen without reading channel name.
+
+-------------------------------------
+9. FAILURE DIAGNOSIS RULES
+-------------------------------------
+
+If CTR < 3%:
+    Increase emotional intensity.
+    Improve contrast.
+    Strengthen curiosity gap.
+
+If CTR > 8% but retention low:
+    Reduce exaggeration.
+    Align thumbnail with actual video content.
+
+If impressions low:
+    Problem likely title/topic, not thumbnail.
+
+### END FRAMEWORK

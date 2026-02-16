@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { ProjectData, SavedStyle } from '@/types';
 import { imagineThumbnailStyle, analyzeThumbnailStyle } from '@/services/geminiService';
+import { generateStrategy, ThumbnailStrategy } from '@/services/thumbnailStrategyEngine';
 import { useSettings } from '@/contexts/SettingsContext';
 import Button from '../ui/Button';
 import Spinner from '../ui/Spinner';
@@ -13,7 +14,7 @@ import { CopyIcon } from '../icons/CopyIcon';
 import { CheckIcon } from '../icons/CheckIcon';
 import Input from '../ui/Input';
 import Select from '../ui/Select';
-import { ChevronDown, ChevronUp, Settings, Loader2, AlertCircle, ExternalLink } from 'lucide-react';
+import { ChevronDown, ChevronUp, Settings, Loader2, AlertCircle, ExternalLink, BarChart3 } from 'lucide-react';
 
 interface ThumbnailGenerationProps {
   projectData: ProjectData;
@@ -43,7 +44,10 @@ const ThumbnailGeneration: React.FC<ThumbnailGenerationProps> = ({ projectData, 
   const [showCopyInstructions, setShowCopyInstructions] = useState(!!projectData.thumbnail_copy_instructions);
   const [copyInstructions, setCopyInstructions] = useState(projectData.thumbnail_copy_instructions || '');
   
-  // Nano Banana Pro API - get from localStorage (set in API Keys modal)
+  const [competitionLevel, setCompetitionLevel] = useState<'low' | 'medium' | 'high'>('medium');
+  const [currentStrategy, setCurrentStrategy] = useState<ThumbnailStrategy | null>(null);
+  const [showStrategy, setShowStrategy] = useState(false);
+
   const nanoBananaApiKey = localStorage.getItem('nano_banana_api_key') || '';
   const [isGeneratingImage, setIsGeneratingImage] = useState(false);
   const [generatedImageUrl, setGeneratedImageUrl] = useState<string | null>(projectData.generated_thumbnail_url || null);
@@ -71,17 +75,21 @@ const ThumbnailGeneration: React.FC<ThumbnailGenerationProps> = ({ projectData, 
     setGeneratedImageUrl(null);
     setImageGenError(null);
     
-    // Save instructions before generating
     if (imagineInstructions !== projectData.thumbnail_imagine_instructions) {
       updateProjectData({ thumbnail_imagine_instructions: imagineInstructions });
     }
     
     try {
-      const prompt = await imagineThumbnailStyle(niche, projectData.selected_idea, imagineInstructions);
+      const { strategyToPromptContext } = await import('@/services/thumbnailStrategyEngine');
+      const strategy = generateStrategy(niche, projectData.selected_idea, competitionLevel);
+      setCurrentStrategy(strategy);
+      setShowStrategy(true);
+
+      const strategyContext = strategyToPromptContext(strategy);
+      const prompt = await imagineThumbnailStyle(niche, projectData.selected_idea, imagineInstructions, strategyContext);
       setStylePrompt(prompt);
       setSelectedSavedStyle('');
       
-      // Auto-generate image if API key exists
       if (nanoBananaApiKey.trim()) {
         await generateThumbnailImage(prompt);
       }
@@ -323,7 +331,20 @@ const ThumbnailGeneration: React.FC<ThumbnailGenerationProps> = ({ projectData, 
         {/* Only show Imagine/Copy sections if no saved style is selected */}
         {!isLoading && styleMethod === 'imagine' && !selectedSavedStyle && (
           <>
-            {/* Custom Instructions for Imagine */}
+            <div className="mb-4">
+              <Select
+                id="competition-level"
+                label={t('competition_level')}
+                value={competitionLevel}
+                onChange={(e) => setCompetitionLevel(e.target.value as 'low' | 'medium' | 'high')}
+                data-testid="select-competition-level"
+              >
+                <option value="low">{t('competition_low')}</option>
+                <option value="medium">{t('competition_medium')}</option>
+                <option value="high">{t('competition_high')}</option>
+              </Select>
+            </div>
+
             <div className="mb-4">
               <button
                 onClick={() => setShowImagineInstructions(!showImagineInstructions)}
@@ -438,7 +459,81 @@ const ThumbnailGeneration: React.FC<ThumbnailGenerationProps> = ({ projectData, 
         )}
       </Card>
 
-      {/* Generated Prompt Section */}
+      {currentStrategy && !isLoading && (
+        <Card>
+          <div className="animate-fade-in">
+            <button
+              onClick={() => setShowStrategy(!showStrategy)}
+              className="flex items-center gap-2 w-full text-left font-bold text-lg text-gray-900 dark:text-white"
+              data-testid="button-toggle-strategy"
+            >
+              <BarChart3 className="w-5 h-5 text-purple-600 dark:text-purple-400" />
+              {t('thumbnail_strategy')}
+              {showStrategy ? <ChevronUp className="w-4 h-4 ml-auto" /> : <ChevronDown className="w-4 h-4 ml-auto" />}
+            </button>
+            {showStrategy && (
+              <div className="mt-4 grid grid-cols-1 md:grid-cols-2 gap-3">
+                <div className="p-3 bg-gray-50 dark:bg-gray-800 rounded-lg">
+                  <p className="text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase">{t('strategy_niche')}</p>
+                  <p className="text-sm font-bold text-gray-900 dark:text-white mt-1 capitalize">{currentStrategy.niche_category}</p>
+                </div>
+                <div className="p-3 bg-gray-50 dark:bg-gray-800 rounded-lg">
+                  <p className="text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase">{t('strategy_audience')}</p>
+                  <p className="text-sm font-bold text-gray-900 dark:text-white mt-1">{currentStrategy.audience_type === 'seeker' ? t('seeker') : t('feeler')}</p>
+                </div>
+                <div className="p-3 bg-gray-50 dark:bg-gray-800 rounded-lg">
+                  <p className="text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase">{t('strategy_trigger')}</p>
+                  <p className="text-sm font-bold text-gray-900 dark:text-white mt-1">{currentStrategy.emotional_trigger}</p>
+                </div>
+                <div className="p-3 bg-gray-50 dark:bg-gray-800 rounded-lg">
+                  <p className="text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase">{t('strategy_intensity')}</p>
+                  <div className="flex items-center gap-2 mt-1">
+                    <div className="flex-1 bg-gray-200 dark:bg-gray-700 rounded-full h-2">
+                      <div
+                        className="h-2 rounded-full transition-all"
+                        style={{
+                          width: `${currentStrategy.emotional_intensity}%`,
+                          backgroundColor: currentStrategy.emotional_intensity > 70 ? '#ef4444' : currentStrategy.emotional_intensity > 40 ? '#f59e0b' : '#22c55e'
+                        }}
+                      />
+                    </div>
+                    <span className="text-xs font-bold text-gray-600 dark:text-gray-300">{currentStrategy.emotional_intensity}%</span>
+                  </div>
+                </div>
+                <div className="p-3 bg-gray-50 dark:bg-gray-800 rounded-lg">
+                  <p className="text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase">{t('strategy_composition')}</p>
+                  <p className="text-sm font-bold text-gray-900 dark:text-white mt-1">{currentStrategy.composition_rule}</p>
+                </div>
+                <div className="p-3 bg-gray-50 dark:bg-gray-800 rounded-lg">
+                  <p className="text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase">{t('strategy_primary')}</p>
+                  <p className="text-xs text-gray-700 dark:text-gray-300 mt-1">{currentStrategy.primary_element}</p>
+                </div>
+                <div className="p-3 bg-gray-50 dark:bg-gray-800 rounded-lg">
+                  <p className="text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase">{t('strategy_secondary')}</p>
+                  <p className="text-xs text-gray-700 dark:text-gray-300 mt-1">{currentStrategy.secondary_element}</p>
+                </div>
+                <div className="p-3 bg-gray-50 dark:bg-gray-800 rounded-lg">
+                  <p className="text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase">{t('strategy_color')}</p>
+                  <p className="text-xs text-gray-700 dark:text-gray-300 mt-1">{currentStrategy.color_strategy.substring(0, 120)}...</p>
+                </div>
+                <div className="p-3 bg-gray-50 dark:bg-gray-800 rounded-lg">
+                  <p className="text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase">{t('strategy_text')}</p>
+                  <p className="text-xs text-gray-700 dark:text-gray-300 mt-1">{currentStrategy.text_strategy.substring(0, 120)}...</p>
+                </div>
+                <div className="p-3 bg-gray-50 dark:bg-gray-800 rounded-lg">
+                  <p className="text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase">{t('competition_level')}</p>
+                  <p className="text-sm font-bold text-gray-900 dark:text-white mt-1 capitalize">{t(`competition_${currentStrategy.competition_level}`)}</p>
+                </div>
+                <div className="p-3 bg-gray-50 dark:bg-gray-800 rounded-lg md:col-span-2">
+                  <p className="text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase">{t('strategy_hook')}</p>
+                  <p className="text-xs text-gray-700 dark:text-gray-300 mt-1">{currentStrategy.psychological_hook}</p>
+                </div>
+              </div>
+            )}
+          </div>
+        </Card>
+      )}
+
       {stylePrompt && !isLoading && (
         <Card>
           <div className="space-y-4 animate-fade-in">
