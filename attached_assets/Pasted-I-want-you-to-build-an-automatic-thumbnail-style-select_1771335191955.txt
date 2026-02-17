@@ -1,0 +1,97 @@
+I want you to build an automatic thumbnail style selector system.
+
+The system must:
+
+1. Analyze video input:
+   - Title
+   - Description
+   - Script summary
+   - Niche
+   - Target audience
+   - Goal of the video (educate, shock, inspire, warn, prove, compare, etc.)
+
+2. Classify the video into one primary content category:
+   - Educational
+   - Informational
+   - Storytelling
+   - Religious
+   - Motivational
+   - Finance
+   - Tech
+   - Documentary
+   - Warning
+   - Comparison
+   - List-based
+
+3. Detect the dominant intent:
+   - Transformation
+   - Curiosity
+   - Authority
+   - Fear
+   - Reward
+   - Urgency
+   - Proof
+   - Comparison
+
+4. Based on classification, select ONE thumbnail family automatically:
+
+IF category = Educational → Choose from:
+   - Concept + Result
+   - Step Highlight
+   - Tool Focus
+   - Before / After
+
+IF category = Religious → Choose from:
+   - Faith Visual
+   - Authority Visual
+   - Myth vs Truth
+   - Question Hook
+
+IF category = Motivational → Choose from:
+   - Emotional Symbolism
+   - Before / After
+   - Minimal Dramatic
+   - Warning
+
+IF category = Finance → Choose from:
+   - Result Proof
+   - Big Number
+   - Reaction + Outcome
+   - Contrast Reality
+
+IF category = Tech → Choose from:
+   - Object Focus
+   - Feature Highlight
+   - Comparison Layout
+   - Clean Concept
+
+IF category = Documentary / Mystery → Choose from:
+   - Big Scale Shock
+   - Hidden Reveal
+   - Obscurity + Scale
+   - Question Visual
+
+IF category = List-based → Choose from:
+   - Number Power
+   - Shock Element
+   - Curiosity Hook
+
+IF category = Warning → Choose from:
+   - Danger Visual
+   - Red Alert Layout
+   - Countdown Urgency
+
+5. Return structured output:
+
+THUMBNAIL_SELECTION:
+{
+  detected_category: "",
+  dominant_intent: "",
+  selected_family: "",
+  selected_style: "",
+  reason_for_selection: ""
+}
+
+Do not generate image prompts yet.
+Only handle style selection logic.
+Make the system modular and rule-based.

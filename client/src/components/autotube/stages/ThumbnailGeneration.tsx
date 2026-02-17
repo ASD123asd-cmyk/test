@@ -472,61 +472,85 @@ const ThumbnailGeneration: React.FC<ThumbnailGenerationProps> = ({ projectData, 
               {showStrategy ? <ChevronUp className="w-4 h-4 ml-auto" /> : <ChevronDown className="w-4 h-4 ml-auto" />}
             </button>
             {showStrategy && (
-              <div className="mt-4 grid grid-cols-1 md:grid-cols-2 gap-3">
-                <div className="p-3 bg-gray-50 dark:bg-gray-800 rounded-lg">
-                  <p className="text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase">{t('strategy_niche')}</p>
-                  <p className="text-sm font-bold text-gray-900 dark:text-white mt-1 capitalize">{currentStrategy.niche_category}</p>
-                </div>
-                <div className="p-3 bg-gray-50 dark:bg-gray-800 rounded-lg">
-                  <p className="text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase">{t('strategy_audience')}</p>
-                  <p className="text-sm font-bold text-gray-900 dark:text-white mt-1">{currentStrategy.audience_type === 'seeker' ? t('seeker') : t('feeler')}</p>
-                </div>
-                <div className="p-3 bg-gray-50 dark:bg-gray-800 rounded-lg">
-                  <p className="text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase">{t('strategy_trigger')}</p>
-                  <p className="text-sm font-bold text-gray-900 dark:text-white mt-1">{currentStrategy.emotional_trigger}</p>
-                </div>
-                <div className="p-3 bg-gray-50 dark:bg-gray-800 rounded-lg">
-                  <p className="text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase">{t('strategy_intensity')}</p>
-                  <div className="flex items-center gap-2 mt-1">
-                    <div className="flex-1 bg-gray-200 dark:bg-gray-700 rounded-full h-2">
-                      <div
-                        className="h-2 rounded-full transition-all"
-                        style={{
-                          width: `${currentStrategy.emotional_intensity}%`,
-                          backgroundColor: currentStrategy.emotional_intensity > 70 ? '#ef4444' : currentStrategy.emotional_intensity > 40 ? '#f59e0b' : '#22c55e'
-                        }}
-                      />
+              <div className="mt-4 space-y-4">
+                <div className="p-4 bg-purple-50 dark:bg-purple-900/20 rounded-lg border border-purple-200 dark:border-purple-800">
+                  <p className="text-xs font-semibold text-purple-600 dark:text-purple-400 uppercase mb-3">{t('style_selection_result')}</p>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                    <div>
+                      <p className="text-xs text-gray-500 dark:text-gray-400">{t('detected_category')}</p>
+                      <p className="text-sm font-bold text-gray-900 dark:text-white capitalize">{t(`cat_${currentStrategy.style_selection.detected_category}`)}</p>
                     </div>
-                    <span className="text-xs font-bold text-gray-600 dark:text-gray-300">{currentStrategy.emotional_intensity}%</span>
+                    <div>
+                      <p className="text-xs text-gray-500 dark:text-gray-400">{t('dominant_intent')}</p>
+                      <p className="text-sm font-bold text-gray-900 dark:text-white capitalize">{t(`intent_${currentStrategy.style_selection.dominant_intent}`)}</p>
+                    </div>
+                    <div>
+                      <p className="text-xs text-gray-500 dark:text-gray-400">{t('selected_family')}</p>
+                      <p className="text-sm font-bold text-purple-700 dark:text-purple-300">{currentStrategy.style_selection.selected_family}</p>
+                    </div>
+                    <div>
+                      <p className="text-xs text-gray-500 dark:text-gray-400">{t('selected_style')}</p>
+                      <p className="text-sm font-bold text-purple-700 dark:text-purple-300">{currentStrategy.style_selection.selected_style}</p>
+                    </div>
+                  </div>
+                  <div className="mt-3">
+                    <p className="text-xs text-gray-500 dark:text-gray-400">{t('selection_reason')}</p>
+                    <p className="text-xs text-gray-600 dark:text-gray-300 mt-1">{currentStrategy.style_selection.reason}</p>
                   </div>
                 </div>
-                <div className="p-3 bg-gray-50 dark:bg-gray-800 rounded-lg">
-                  <p className="text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase">{t('strategy_composition')}</p>
-                  <p className="text-sm font-bold text-gray-900 dark:text-white mt-1">{currentStrategy.composition_rule}</p>
-                </div>
-                <div className="p-3 bg-gray-50 dark:bg-gray-800 rounded-lg">
-                  <p className="text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase">{t('strategy_primary')}</p>
-                  <p className="text-xs text-gray-700 dark:text-gray-300 mt-1">{currentStrategy.primary_element}</p>
-                </div>
-                <div className="p-3 bg-gray-50 dark:bg-gray-800 rounded-lg">
-                  <p className="text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase">{t('strategy_secondary')}</p>
-                  <p className="text-xs text-gray-700 dark:text-gray-300 mt-1">{currentStrategy.secondary_element}</p>
-                </div>
-                <div className="p-3 bg-gray-50 dark:bg-gray-800 rounded-lg">
-                  <p className="text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase">{t('strategy_color')}</p>
-                  <p className="text-xs text-gray-700 dark:text-gray-300 mt-1">{currentStrategy.color_strategy.substring(0, 120)}...</p>
-                </div>
-                <div className="p-3 bg-gray-50 dark:bg-gray-800 rounded-lg">
-                  <p className="text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase">{t('strategy_text')}</p>
-                  <p className="text-xs text-gray-700 dark:text-gray-300 mt-1">{currentStrategy.text_strategy.substring(0, 120)}...</p>
-                </div>
-                <div className="p-3 bg-gray-50 dark:bg-gray-800 rounded-lg">
-                  <p className="text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase">{t('competition_level')}</p>
-                  <p className="text-sm font-bold text-gray-900 dark:text-white mt-1 capitalize">{t(`competition_${currentStrategy.competition_level}`)}</p>
-                </div>
-                <div className="p-3 bg-gray-50 dark:bg-gray-800 rounded-lg md:col-span-2">
-                  <p className="text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase">{t('strategy_hook')}</p>
-                  <p className="text-xs text-gray-700 dark:text-gray-300 mt-1">{currentStrategy.psychological_hook}</p>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                  <div className="p-3 bg-gray-50 dark:bg-gray-800 rounded-lg">
+                    <p className="text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase">{t('strategy_audience')}</p>
+                    <p className="text-sm font-bold text-gray-900 dark:text-white mt-1">{currentStrategy.audience_type === 'seeker' ? t('seeker') : t('feeler')}</p>
+                  </div>
+                  <div className="p-3 bg-gray-50 dark:bg-gray-800 rounded-lg">
+                    <p className="text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase">{t('competition_level')}</p>
+                    <p className="text-sm font-bold text-gray-900 dark:text-white mt-1 capitalize">{t(`competition_${currentStrategy.competition_level}`)}</p>
+                  </div>
+                  <div className="p-3 bg-gray-50 dark:bg-gray-800 rounded-lg">
+                    <p className="text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase">{t('strategy_trigger')}</p>
+                    <p className="text-sm font-bold text-gray-900 dark:text-white mt-1">{currentStrategy.emotional_trigger}</p>
+                  </div>
+                  <div className="p-3 bg-gray-50 dark:bg-gray-800 rounded-lg">
+                    <p className="text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase">{t('strategy_intensity')}</p>
+                    <div className="flex items-center gap-2 mt-1">
+                      <div className="flex-1 bg-gray-200 dark:bg-gray-700 rounded-full h-2">
+                        <div
+                          className="h-2 rounded-full transition-all"
+                          style={{
+                            width: `${currentStrategy.emotional_intensity}%`,
+                            backgroundColor: currentStrategy.emotional_intensity > 70 ? '#ef4444' : currentStrategy.emotional_intensity > 40 ? '#f59e0b' : '#22c55e'
+                          }}
+                        />
+                      </div>
+                      <span className="text-xs font-bold text-gray-600 dark:text-gray-300">{currentStrategy.emotional_intensity}%</span>
+                    </div>
+                  </div>
+                  <div className="p-3 bg-gray-50 dark:bg-gray-800 rounded-lg">
+                    <p className="text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase">{t('strategy_composition')}</p>
+                    <p className="text-sm font-bold text-gray-900 dark:text-white mt-1">{currentStrategy.composition_rule}</p>
+                  </div>
+                  <div className="p-3 bg-gray-50 dark:bg-gray-800 rounded-lg">
+                    <p className="text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase">{t('strategy_primary')}</p>
+                    <p className="text-xs text-gray-700 dark:text-gray-300 mt-1">{currentStrategy.primary_element}</p>
+                  </div>
+                  <div className="p-3 bg-gray-50 dark:bg-gray-800 rounded-lg">
+                    <p className="text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase">{t('strategy_secondary')}</p>
+                    <p className="text-xs text-gray-700 dark:text-gray-300 mt-1">{currentStrategy.secondary_element}</p>
+                  </div>
+                  <div className="p-3 bg-gray-50 dark:bg-gray-800 rounded-lg">
+                    <p className="text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase">{t('strategy_color')}</p>
+                    <p className="text-xs text-gray-700 dark:text-gray-300 mt-1">{currentStrategy.color_strategy.substring(0, 150)}...</p>
+                  </div>
+                  <div className="p-3 bg-gray-50 dark:bg-gray-800 rounded-lg">
+                    <p className="text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase">{t('strategy_text')}</p>
+                    <p className="text-xs text-gray-700 dark:text-gray-300 mt-1">{currentStrategy.text_strategy.substring(0, 150)}...</p>
+                  </div>
+                  <div className="p-3 bg-gray-50 dark:bg-gray-800 rounded-lg md:col-span-2">
+                    <p className="text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase">{t('strategy_hook')}</p>
+                    <p className="text-xs text-gray-700 dark:text-gray-300 mt-1">{currentStrategy.psychological_hook}</p>
+                  </div>
                 </div>
               </div>
             )}
